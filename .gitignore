@@ -36,3 +36,9 @@ crashlytics-build.properties
 # ---- OS / tooling ----
 .DS_Store
 .claude/settings.local.json
+
+# ---- ROS 2 ----
+__pycache__/
+ros2/build/
+ros2/install/
+ros2/log/

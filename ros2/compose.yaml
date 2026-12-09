@@ -1,0 +1,10 @@
+# Unity runs on the Mac and connects to localhost:10000, which Docker forwards
+# to Unity's TCP endpoint inside the container. No DDS traffic crosses the VM.
+services:
+  ros:
+    build: .
+    image: robotics-showcase/ros2-jazzy
+    container_name: ros2
+    ports:
+      - "10000:10000"
+    tty: true

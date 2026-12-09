@@ -1,0 +1,6 @@
+{
+    "name": "RoboticsShowcase.Runtime",
+    "rootNamespace": "RoboticsShowcase",
+    "references": [],
+    "autoReferenced": true
+}

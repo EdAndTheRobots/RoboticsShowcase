@@ -1,0 +1,13 @@
+{
+    "name": "RoboticsShowcase.Editor",
+    "rootNamespace": "RoboticsShowcase.Editor",
+    "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Editor"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "autoReferenced": true
+}

@@ -380,6 +380,8 @@ namespace RoboticsShowcase.Editor.Urdf
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(asset, parent);
                 instance.transform.localRotation = opt.MeshCorrection * instance.transform.localRotation;
                 instance.transform.localScale = Vector3.Scale(instance.transform.localScale, Abs(RosFrames.ToUnity(g.MeshScale)));
+                if (instance.GetComponentInChildren<Light>(true) != null || instance.GetComponentInChildren<Camera>(true) != null)
+                    Debug.LogWarning($"[URDF] {path} contains a light or camera; RobotMeshPostprocessor should have stripped it on import.");
                 if (keepRenderers) return;
 
                 // Collision meshes become convex MeshColliders and lose their renderers.

@@ -272,7 +272,7 @@ namespace RoboticsShowcase.Editor
 
         /// Renders the camera off-screen and writes a PNG. HDRP needs a few frames for
         /// the sky and history buffers to settle, so the camera is rendered several times.
-        static void Capture(Camera cam, string dir, string name, int width = 1920, int height = 1080)
+        internal static void Capture(Camera cam, string dir, string name, int width = 1920, int height = 1080)
         {
             if (string.IsNullOrEmpty(dir)) return;
             Directory.CreateDirectory(dir);

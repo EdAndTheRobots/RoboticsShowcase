@@ -319,6 +319,17 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 17badab2e97324cfc921cb01dad397dd, type: 3}
+--- !u!114 &474055155 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 4480324366306519709, guid: 17badab2e97324cfc921cb01dad397dd, type: 3}
+  m_PrefabInstance: {fileID: 474055154}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f0f66bd32c405456abb62b47aa83a464, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RoboticsShowcase.Runtime::RoboticsShowcase.Robots.Robot
 --- !u!1 &514751576
 GameObject:
   m_ObjectHideFlags: 0
@@ -351,6 +362,106 @@ Transform:
   - {fileID: 1534881510}
   - {fileID: 901677657}
   - {fileID: 1732903846}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &517547351
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 517547356}
+  - component: {fileID: 517547355}
+  - component: {fileID: 517547354}
+  - component: {fileID: 517547353}
+  - component: {fileID: 517547352}
+  m_Layer: 0
+  m_Name: ROS 2 Bridge
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &517547352
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517547351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4cca4df4f7be941ae8b6a06a3f58b264, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RoboticsShowcase.Ros::RoboticsShowcase.Ros.JointStatePublisher
+  topic: /reachy/joint_states
+  rate: 20
+  robot: {fileID: 474055155}
+--- !u!114 &517547353
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517547351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0effd1970735d4f67a3dc47b1543b91d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RoboticsShowcase.Ros::RoboticsShowcase.Ros.JointCommandSubscriber
+  topic: /reachy/joint_commands
+  robot: {fileID: 474055155}
+--- !u!114 &517547354
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517547351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1732b58a709241f6bea4c66204a7e88, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: RoboticsShowcase.Ros::RoboticsShowcase.Ros.ArrowKeysJoyPublisher
+  topic: /joy
+  rate: 30
+--- !u!114 &517547355
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517547351}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7acef0b79454c9b4dae3f8139bc4ba77, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.Robotics.ROSTCPConnector::Unity.Robotics.ROSTCPConnector.ROSConnection
+  m_RosIPAddress: 127.0.0.1
+  m_RosPort: 10000
+  m_ConnectOnStart: 1
+  m_KeepaliveTime: 1
+  m_NetworkTimeoutSeconds: 2
+  m_SleepTimeSeconds: 0.01
+  m_ShowHUD: 1
+  m_TFTopics:
+  - /tf
+  listenForTFMessages: 1
+--- !u!4 &517547356
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 517547351}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &530458188
@@ -1470,3 +1581,4 @@ SceneRoots:
   - {fileID: 514751577}
   - {fileID: 136536759}
   - {fileID: 474055154}
+  - {fileID: 517547356}

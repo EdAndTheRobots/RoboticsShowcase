@@ -1,0 +1,12 @@
+{
+    "name": "RoboticsShowcase.Ros",
+    "rootNamespace": "RoboticsShowcase.Ros",
+    "references": [
+        "RoboticsShowcase.Runtime",
+        "Unity.Robotics.ROSTCPConnector",
+        "Unity.Robotics.ROSTCPConnector.Messages",
+        "Unity.Robotics.ROSTCPConnector.MessageGeneration",
+        "Unity.InputSystem"
+    ],
+    "autoReferenced": true
+}

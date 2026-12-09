@@ -1,0 +1,22 @@
+{
+    "name": "RoboticsShowcase.Tests.PlayMode",
+    "rootNamespace": "RoboticsShowcase.Tests",
+    "references": [
+        "RoboticsShowcase.Runtime",
+        "RoboticsShowcase.Ros",
+        "Unity.Robotics.ROSTCPConnector",
+        "Unity.Robotics.ROSTCPConnector.Messages",
+        "Unity.Robotics.ROSTCPConnector.MessageGeneration",
+        "Unity.InputSystem",
+        "UnityEngine.TestRunner",
+        "UnityEditor.TestRunner"
+    ],
+    "overrideReferences": true,
+    "precompiledReferences": [
+        "nunit.framework.dll"
+    ],
+    "autoReferenced": false,
+    "defineConstraints": [
+        "UNITY_INCLUDE_TESTS"
+    ]
+}

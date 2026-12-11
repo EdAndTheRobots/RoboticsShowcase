@@ -1,5 +1,6 @@
-# Unity runs on the Mac and connects to localhost:10000, which Docker forwards
-# to Unity's TCP endpoint inside the container. No DDS traffic crosses the VM.
+# Unity runs on the Mac and connects to localhost, which Docker forwards into the
+# container: 10000 for Unity's TCP endpoint, 10001 for raw camera frames.
+# No DDS traffic crosses the VM.
 services:
   ros:
     build: .
@@ -7,4 +8,9 @@ services:
     container_name: ros2
     ports:
       - "10000:10000"
+      - "10001:10001"
+    shm_size: 1gb            # raw frames travel between nodes in shared memory
+    volumes:
+      - ./recordings:/recordings
+      - ../RoboticsSim/Assets/RoboticsShowcase/Robots/Reachy2/reachy2.urdf:/robot/reachy2.urdf:ro
     tty: true

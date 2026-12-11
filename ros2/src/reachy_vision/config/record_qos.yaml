@@ -1,0 +1,25 @@
+# The recorder keeps every message until it is on disk, however slow the disk is being.
+/teleop_camera/left_image/image_raw:
+  history: keep_all
+  reliability: reliable
+/teleop_camera/right_image/image_raw:
+  history: keep_all
+  reliability: reliable
+/camera/color/image_raw:
+  history: keep_all
+  reliability: reliable
+/camera/depth/image_raw:
+  history: keep_all
+  reliability: reliable
+/teleop_camera/left_image/image_raw/camera_info:
+  history: keep_all
+  reliability: reliable
+/teleop_camera/right_image/image_raw/camera_info:
+  history: keep_all
+  reliability: reliable
+/camera/color/camera_info:
+  history: keep_all
+  reliability: reliable
+/camera/depth/camera_info:
+  history: keep_all
+  reliability: reliable

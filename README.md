@@ -18,6 +18,8 @@ driven by ROS 2, documented as a series of step-by-step tutorials.
    URDF into Unity articulation bodies with a small, robot-agnostic importer.
 3. **Pulling the strings with ROS 2** — ROS 2 Jazzy in Docker, bridged to Unity over TCP,
    so the arrow keys raise and lower both arms through real ROS 2 topics.
+4. **Through the robot's eyes**: Reachy 2's real cameras, simulated down to the lens and
+   published raw over ROS 2, with a Python entry point for ML and repeatable recordings.
 
 ## Rebuild the arena from the command line
 
@@ -57,4 +59,33 @@ back on `/reachy/joint_states`. The same loop runs headless as a Play mode test:
 ```bash
 $UNITY -batchmode -projectPath RoboticsSim -runTests -testPlatform PlayMode \
   -captureDir "$PWD/docs/tutorials/03-ros2-docker/images"
+```
+
+## See through Reachy 2's cameras
+
+The container from the last section also carries the cameras: two 960x720 fisheyes in the
+head and a 1280x720 colour and depth camera in the torso, uncompressed, on the real robot's
+topic names. With `SimArena` playing:
+
+```bash
+docker exec -it ros2 /entrypoint.sh ros2 run reachy_vision live
+```
+
+Give it your own code with `--ros-args -p consumer:=my_module:MyClass`; see
+`ros2/src/reachy_vision/reachy_vision/consumers.py`. To record, and to play a recording to
+the same code later (raw video is up to 260 MB a second):
+
+```bash
+ros2/record.sh my_run
+docker exec ros2 /entrypoint.sh ros2 run reachy_vision check_bag /recordings/my_run
+docker exec ros2 /entrypoint.sh ros2 run reachy_vision replay /recordings/my_run reachy_vision.consumers:RedCube
+```
+
+Live runs skip frames when the computer can't keep up. For evaluation, record in lockstep:
+Unity waits for every frame to be sent, so none is lost and a run can be repeated. Start
+`record.sh` first, then run this without `-nographics`, with the editor closed:
+
+```bash
+$UNITY -batchmode -projectPath RoboticsSim -runTests -testPlatform PlayMode \
+  -testFilter CameraStreamTest -lockstep -noEcho -streamSeconds 8
 ```

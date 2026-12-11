@@ -1,6 +1,9 @@
 {
     "name": "RoboticsShowcase.Runtime",
     "rootNamespace": "RoboticsShowcase",
-    "references": [],
+    "references": [
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.RenderPipelines.HighDefinition.Runtime"
+    ],
     "autoReferenced": true
 }

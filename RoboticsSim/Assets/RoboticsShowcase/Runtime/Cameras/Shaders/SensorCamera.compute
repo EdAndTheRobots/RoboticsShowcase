@@ -1,0 +1,93 @@
+// Turns Unity's perfect pictures into what a real sensor would have sent down the cable:
+// lens distortion, noise, and tightly packed native bytes, top row first.
+#pragma kernel PackColor
+#pragma kernel PackDepth
+
+Texture2D<float4> _Face0, _Face1;
+Texture2D<float> _Depth;
+SamplerState sampler_trilinear_clamp;
+StructuredBuffer<float4> _LensMap;   // per output pixel: u, v, face (-1 = no light), mip level
+RWByteAddressBuffer _Out;
+uint _Width, _Height, _Seed;
+float2 _DepthSize;
+float _ReadNoise, _ShotNoise, _Vignette;
+float _StereoFB, _DisparityNoise, _MinDepth, _MaxDepth;
+
+// PCG3D (Jarzynski & Olano 2020). Same pixel + same frame + same seed = same noise, always.
+uint3 Pcg(uint3 v)
+{
+    v = v * 1664525u + 1013904223u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    v ^= v >> 16u;
+    v.x += v.y * v.z; v.y += v.z * v.x; v.z += v.x * v.y;
+    return v;
+}
+
+float3 Gauss3(uint2 px, uint salt)
+{
+    float3 a = (Pcg(uint3(px, _Seed ^ salt)) + 1.0) / 4294967296.0;
+    float3 b = Pcg(uint3(px, _Seed ^ salt ^ 0x9E3779B9u)) / 4294967296.0;
+    return sqrt(-2.0 * log(clamp(a, 1e-9, 1.0))) * cos(6.2831853 * b);
+}
+
+uint3 ColorAt(uint2 px)
+{
+    float4 m = _LensMap[px.y * _Width + px.x];
+    float3 c = 0;
+    if (m.z >= 0)
+    {
+        c = m.z < 0.5 ? _Face0.SampleLevel(sampler_trilinear_clamp, m.xy, m.w).rgb
+                      : _Face1.SampleLevel(sampler_trilinear_clamp, m.xy, m.w).rgb;
+        float2 p = (px + 0.5) / float2(_Width, _Height) * 2 - 1;
+        c *= 1 - _Vignette * dot(p, p) * 0.5;
+    }
+    // Linear light: shot noise grows with the square root of brightness, read noise doesn't.
+    c += Gauss3(px, 0) * sqrt(_ReadNoise * _ReadNoise + _ShotNoise * max(c, 0));
+    c = saturate(c);
+    c = c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1 / 2.4) - 0.055;
+    return (uint3)(c * 255 + 0.5);
+}
+
+[numthreads(16, 8, 1)]
+void PackColor(uint3 id : SV_DispatchThreadID)   // four rgb8 pixels into three words
+{
+    uint2 px = uint2(id.x * 4, id.y);
+    uint3 a = ColorAt(px), b = ColorAt(px + uint2(1, 0)), c = ColorAt(px + uint2(2, 0)), d = ColorAt(px + uint2(3, 0));
+    uint addr = (px.y * _Width + px.x) * 3;
+    _Out.Store3(addr, uint3(a.r | a.g << 8 | a.b << 16 | b.r << 24,
+                            b.g | b.b << 8 | c.r << 16 | c.g << 24,
+                            c.b | d.r << 8 | d.g << 16 | d.b << 24));
+}
+
+float TrueDepth(int2 px)
+{
+    if (px.x < 0 || px.x >= (int)_Width) return 0;
+    float4 m = _LensMap[px.y * _Width + px.x];
+    return _Depth.Load(int3(min(m.xy * _DepthSize, _DepthSize - 1), 0));
+}
+
+uint DepthAt(uint2 px)
+{
+    float z = TrueDepth(px);
+    if (z < _MinDepth || z > _MaxDepth) return 0;
+    float disparity = _StereoFB / z;
+
+    // A stereo depth camera needs both its eyes on a point. Just left of a near object the
+    // right eye's view is blocked, so the real camera reports a hole there.
+    for (int k = 1; k <= 48; k += 1)
+    {
+        float zn = TrueDepth(int2(px.x + k, px.y));
+        if (zn > _MinDepth && _StereoFB / zn - disparity > k + 1) return 0;
+    }
+
+    // Matching error is constant in disparity, so it grows with distance squared in metres.
+    disparity += Gauss3(px, 0xD0u).x * _DisparityNoise;
+    return (uint)clamp(_StereoFB / max(disparity, 1e-3) * 1000 + 0.5, 0, 65535);
+}
+
+[numthreads(16, 8, 1)]
+void PackDepth(uint3 id : SV_DispatchThreadID)   // two 16UC1 pixels into one word, 0 = no reading
+{
+    uint2 px = uint2(id.x * 2, id.y);
+    _Out.Store((px.y * _Width + px.x) * 2, DepthAt(px) | DepthAt(px + uint2(1, 0)) << 16);
+}

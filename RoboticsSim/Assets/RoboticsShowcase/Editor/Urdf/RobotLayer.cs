@@ -12,7 +12,16 @@ namespace RoboticsShowcase.Editor.Urdf
     {
         public static int Ensure()
         {
-            int layer = LayerMask.NameToLayer(UrdfImportOptions.RobotLayerName);
+            int layer = Find(UrdfImportOptions.RobotLayerName);
+            Physics.IgnoreLayerCollision(layer, layer, true);
+            AssetDatabase.SaveAssets();
+            return layer;
+        }
+
+        /// The layer with this name, added to the project if it isn't there yet.
+        public static int Find(string name)
+        {
+            int layer = LayerMask.NameToLayer(name);
             if (layer < 0)
             {
                 var tags = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/TagManager.asset")[0]);
@@ -20,14 +29,11 @@ namespace RoboticsShowcase.Editor.Urdf
                 for (int i = 8; i < 32 && layer < 0; i++)      // 0-7 are Unity's built-in layers
                     if (string.IsNullOrEmpty(layers.GetArrayElementAtIndex(i).stringValue))
                     {
-                        layers.GetArrayElementAtIndex(i).stringValue = UrdfImportOptions.RobotLayerName;
+                        layers.GetArrayElementAtIndex(i).stringValue = name;
                         layer = i;
                     }
                 tags.ApplyModifiedPropertiesWithoutUndo();
             }
-
-            Physics.IgnoreLayerCollision(layer, layer, true);
-            AssetDatabase.SaveAssets();
             return layer;
         }
     }

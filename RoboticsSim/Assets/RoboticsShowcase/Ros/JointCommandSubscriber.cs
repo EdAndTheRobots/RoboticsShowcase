@@ -1,3 +1,4 @@
+using RoboticsShowcase.Cameras;
 using RoboticsShowcase.Robots;
 using RosMessageTypes.Sensor;
 using Unity.Robotics.ROSTCPConnector;
@@ -16,6 +17,10 @@ namespace RoboticsShowcase.Ros
 
         void Start()
         {
+            // Commands land whenever the network feels like it, so no two runs would match.
+            var rig = FindAnyObjectByType<CameraRig>();
+            if (rig != null && rig.lockstep) return;
+
             if (robot == null) robot = FindAnyObjectByType<Robot>();
             ROSConnection.GetOrCreateInstance().Subscribe<JointStateMsg>(topic, OnCommand);
         }

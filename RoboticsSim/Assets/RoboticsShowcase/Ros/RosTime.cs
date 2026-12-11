@@ -1,17 +1,16 @@
-using System;
+using RoboticsShowcase.Cameras;
 using RosMessageTypes.BuiltinInterfaces;
 using RosMessageTypes.Std;
 
 namespace RoboticsShowcase.Ros
 {
-    /// Stamps outgoing messages with wall-clock time, the same clock ROS 2 nodes use by default.
+    /// Stamps outgoing messages. Everything uses SimClock, so images and joint readings line up.
     public static class RosTime
     {
-        public static HeaderMsg Header(string frameId = "")
-        {
-            var t = DateTimeOffset.UtcNow;
-            long ms = t.ToUnixTimeMilliseconds();
-            return new HeaderMsg { frame_id = frameId, stamp = new TimeMsg((int)(ms / 1000), (uint)(ms % 1000) * 1_000_000u) };
-        }
+        public static HeaderMsg Header(string frameId = "") => Header(SimClock.NowNs, frameId);
+
+        public static HeaderMsg Header(long stampNs, string frameId) => new() { frame_id = frameId, stamp = Stamp(stampNs) };
+
+        public static TimeMsg Stamp(long ns) => new((int)(ns / 1_000_000_000), (uint)(ns % 1_000_000_000));
     }
 }

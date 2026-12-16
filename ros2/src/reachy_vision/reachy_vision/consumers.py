@@ -2,6 +2,8 @@
 
     __call__(self, obs)   one Observation
     finish(self)          optional: called at the end, returns a summary string
+    draw(self, obs)       optional: an RGB picture of what it made of that Observation.
+                          Live only, and only while someone is watching /view/debug
 
 Name yours on the command line and it gets fed, live or from a recording:
 
@@ -11,6 +13,7 @@ Name yours on the command line and it gets fed, live or from a recording:
 import importlib
 
 import numpy as np
+from PIL import Image, ImageDraw, ImageFont
 
 
 def load_consumer(spec):
@@ -52,8 +55,10 @@ class RedCube:
 
     def __init__(self):
         self.positions = []
+        self.found = None       # in the latest frame: (box in pixels, position in metres)
 
     def __call__(self, obs):
+        self.found = None
         r, g, b = (obs.color[:, :, i].astype(int) for i in range(3))
         red = (r > 90) & (r > 2 * g) & (r > 2 * b) & (obs.depth > 0)
         if np.count_nonzero(red) < 50:
@@ -61,6 +66,21 @@ class RedCube:
         vs, us = np.nonzero(red)
         points = [obs.point_at(u, v) for u, v in zip(us[::20], vs[::20])]
         self.positions.append(np.median(points, axis=0))
+        # Percentiles, so that one stray red pixel can't stretch the box across the picture.
+        (left, right), (top, bottom) = (np.percentile(a, (1, 99)) for a in (us, vs))
+        self.found = (left, top, right, bottom), self.positions[-1]
+
+    def draw(self, obs):
+        picture = Image.fromarray(obs.color)        # a copy: the Observation stays untouched
+        pen, font = ImageDraw.Draw(picture), ImageFont.load_default(size=32)
+        if self.found is None:
+            pen.text((24, 20), 'no red cube', fill='white', font=font, stroke_width=3, stroke_fill='black')
+        else:
+            (left, top, right, bottom), (x, y, z) = self.found
+            pen.rectangle((left - 8, top - 8, right + 8, bottom + 8), outline=(0, 255, 120), width=5)
+            pen.text((left - 8, top - 54), f'red cube  x={x:+.2f} y={y:+.2f} z={z:.2f} m', fill=(0, 255, 120),
+                     font=font, stroke_width=3, stroke_fill='black')
+        return np.asarray(picture)
 
     def finish(self):
         if not self.positions:

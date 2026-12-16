@@ -20,6 +20,8 @@ driven by ROS 2, documented as a series of step-by-step tutorials.
    so the arrow keys raise and lower both arms through real ROS 2 topics.
 4. **Through the robot's eyes**: Reachy 2's real cameras, simulated down to the lens and
    published raw over ROS 2, with a Python entry point for ML and repeatable recordings.
+5. **A window into the robot's mind**: watch the cameras live in Foxglove, replay
+   recordings, and see what the Python code makes of each picture.
 
 ## Rebuild the arena from the command line
 
@@ -80,6 +82,22 @@ ros2/record.sh my_run
 docker exec ros2 /entrypoint.sh ros2 run reachy_vision check_bag /recordings/my_run
 docker exec ros2 /entrypoint.sh ros2 run reachy_vision replay /recordings/my_run reachy_vision.consumers:RedCube
 ```
+
+## Watch it in Foxglove
+
+The container also runs `foxglove_bridge`, reachable from this computer only. In
+[Foxglove](https://app.foxglove.dev) (Chrome or the desktop app, free account), open a
+connection to `ws://localhost:8765` and import the layout `ros2/foxglove/reachy_cameras.json`.
+
+`/view/left`, `/view/right`, `/view/color` and `/view/depth` are small JPEGs at up to 10 fps,
+made only while somebody is watching. `/view/debug` is whatever your own code draws:
+
+```bash
+docker exec -it ros2 /entrypoint.sh ros2 run reachy_vision live --ros-args -p consumer:=reachy_vision.consumers:RedCube
+ros2/play.sh my_run       # the same, from a recording instead of Unity
+```
+
+## Evaluate in lockstep
 
 Live runs skip frames when the computer can't keep up. For evaluation, record in lockstep:
 Unity waits for every frame to be sent, so none is lost and a run can be repeated. Start

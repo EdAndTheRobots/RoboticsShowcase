@@ -3,7 +3,9 @@ from types import SimpleNamespace as NS
 import numpy as np
 
 from reachy_vision.assembler import Assembler
-from reachy_vision.observation import JOINTS_TOPIC, STREAMS, Calibration, _distort, image_to_array, rectify, undistort_pixel
+from reachy_vision.consumers import RedCube
+from reachy_vision.observation import JOINTS_TOPIC, STREAMS, Calibration, Observation, _distort, image_to_array, rectify, undistort_pixel
+from reachy_vision.view import DEPTH_COLOURS, Throttle
 
 
 def stamp(ns):
@@ -96,3 +98,28 @@ def test_a_recording_waits_for_a_camera_that_lags_behind():
     for ns in range(1, 101):
         done += a.add(STREAMS['depth'][0], image(ns, '16UC1'))
     assert [o.stamp_ns for o in done] == list(range(1, 101)) and a.incomplete == 0
+
+
+def test_throttle_picks_the_same_instants_for_every_camera():
+    frames = [i * 33_333_333 for i in range(30)]
+    a, b = Throttle(10), Throttle(10)
+    picked = [s for s in frames if a(s)]
+    assert picked == [s for s in frames if b(s)] and len(picked) == 10
+    assert a(0)             # a recording starting over
+
+
+def test_depth_view_shows_gaps_as_black():
+    assert DEPTH_COLOURS[0].tolist() == [0, 0, 0]
+    assert DEPTH_COLOURS[300].tolist() == [253, 231, 37] and DEPTH_COLOURS[2500].tolist() == [68, 1, 84]
+
+
+def test_red_cube_is_found_and_drawn_without_touching_the_observation():
+    color = np.full((720, 1280, 3), 100, np.uint8)
+    color[300:400, 500:600] = (200, 20, 20)
+    obs = Observation(0, None, None, color, np.full((720, 1280), 850, np.uint16), {'color': TORSO})
+    cube = RedCube()
+    cube(obs)
+    box, position = cube.found
+    assert np.allclose(box, (500, 300, 600, 400), atol=2) and abs(position[2] - 0.85) < 1e-6
+    before = color.copy()
+    assert (cube.draw(obs) != color).any() and (color == before).all()

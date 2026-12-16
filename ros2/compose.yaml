@@ -9,6 +9,7 @@ services:
     ports:
       - "10000:10000"
       - "10001:10001"
+      - "127.0.0.1:8765:8765"   # Foxglove; this Mac only
     shm_size: 1gb            # raw frames travel between nodes in shared memory
     volumes:
       - ./recordings:/recordings

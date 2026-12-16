@@ -1,19 +1,25 @@
 """Feeds Reachy 2's cameras to a consumer as they happen.
 
     ros2 run reachy_vision live --ros-args -p consumer:=reachy_vision.consumers:Report
+
+If the consumer can draw, what it drew is on /view/debug.
 """
 import queue
 import threading
+import time
 
 import rclpy
 from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
-from sensor_msgs.msg import CameraInfo, Image, JointState
+from rclpy.time import Time
+from sensor_msgs.msg import CameraInfo, CompressedImage, Image, JointState
+from std_msgs.msg import Header
 
 from .assembler import IMAGE_TOPICS, INFO_TOPICS, Assembler
 from .consumers import load_consumer
 from .observation import JOINTS_TOPIC
+from .view import Throttle, to_view
 
 
 class Live(Node):
@@ -22,7 +28,9 @@ class Live(Node):
         spec = self.declare_parameter('consumer', 'reachy_vision.consumers:Report').value
         self.consumer = load_consumer(spec)
         self.assembler = Assembler()
-        self.skipped = 0
+        self.skipped = self.seen = self.reported = 0
+        self.debug = self.create_publisher(CompressedImage, '/view/debug', 1) if hasattr(self.consumer, 'draw') else None
+        self.throttle = Throttle(self.declare_parameter('debug_fps', 10.0).value)
         # The consumer gets its own thread and a tiny queue: a slow model sees fewer frames,
         # always fresh ones, and never holds up the robot.
         self.inbox = queue.Queue(maxsize=2)
@@ -34,7 +42,20 @@ class Live(Node):
             self.create_subscription(CameraInfo, topic, lambda m, t=topic: self.on_message(t, m), qos)
         self.create_subscription(JointState, JOINTS_TOPIC, lambda m: self.on_message(JOINTS_TOPIC, m), 50)
         threading.Thread(target=self.consume, daemon=True).start()
+        self.create_timer(3.0, self.say_how_it_is_going)
+        self.told_at = time.monotonic()
         self.get_logger().info(f'Waiting for camera frames, feeding {spec}')
+        if self.debug:
+            self.get_logger().info('Open /view/debug in Foxglove to see what it sees')
+
+    def say_how_it_is_going(self):
+        now = time.monotonic()
+        new, self.reported = self.seen - self.reported, self.seen
+        if new:
+            self.get_logger().info(f'{self.seen} frames looked at, {new / (now - self.told_at):.0f} a second')
+        else:
+            self.get_logger().info('No camera frames arriving. Is Unity in Play mode, or a recording playing?')
+        self.told_at = now
 
     def on_message(self, topic, msg):
         for obs in self.assembler.add(topic, msg):
@@ -48,6 +69,11 @@ class Live(Node):
             obs = self.inbox.get()
             try:
                 self.consumer(obs)
+                self.seen += 1
+                if self.debug and self.debug.get_subscription_count() and self.throttle(obs.stamp_ns):
+                    header = Header(stamp=Time(nanoseconds=obs.stamp_ns).to_msg(),
+                                    frame_id=obs.calibration['color'].frame_id)
+                    self.debug.publish(to_view(self.consumer.draw(obs), header))
             except Exception as e:      # one bad frame mustn't end the run
                 self.get_logger().error(f'consumer failed on frame {obs.stamp_ns}: {e!r}')
 

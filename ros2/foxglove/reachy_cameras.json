@@ -1,0 +1,79 @@
+{
+  "configById": {
+    "Image!left": {
+      "imageMode": {
+        "imageTopic": "/view/left"
+      }
+    },
+    "Image!right": {
+      "imageMode": {
+        "imageTopic": "/view/right"
+      }
+    },
+    "Image!color": {
+      "imageMode": {
+        "imageTopic": "/view/color"
+      }
+    },
+    "Image!depth": {
+      "imageMode": {
+        "imageTopic": "/view/depth"
+      }
+    },
+    "Image!debug": {
+      "imageMode": {
+        "imageTopic": "/view/debug"
+      }
+    },
+    "Plot!arms": {
+      "title": "Shoulder angle (radians)",
+      "paths": [
+        {
+          "value": "/reachy/joint_states.position[5]",
+          "label": "left shoulder",
+          "enabled": true,
+          "timestampMethod": "receiveTime"
+        },
+        {
+          "value": "/reachy/joint_states.position[16]",
+          "label": "right shoulder",
+          "enabled": true,
+          "timestampMethod": "receiveTime"
+        }
+      ],
+      "showLegend": true,
+      "isSynced": true,
+      "xAxisVal": "timestamp",
+      "followingViewWidth": 30
+    }
+  },
+  "globalVariables": {},
+  "userNodes": {},
+  "playbackConfig": {
+    "speed": 1
+  },
+  "layout": {
+    "direction": "column",
+    "splitPercentage": 40,
+    "first": {
+      "direction": "row",
+      "first": "Image!left",
+      "second": {
+        "direction": "row",
+        "first": "Image!right",
+        "second": "Image!depth"
+      },
+      "splitPercentage": 33
+    },
+    "second": {
+      "direction": "row",
+      "splitPercentage": 62,
+      "first": "Image!debug",
+      "second": {
+        "direction": "column",
+        "first": "Image!color",
+        "second": "Plot!arms"
+      }
+    }
+  }
+}

@@ -1,4 +1,4 @@
-"""Everything the Unity arena needs from ROS 2: the bridge, the arms, and the cameras."""
+"""Everything the Unity arena needs from ROS 2: the bridge, the arms, the cameras, and a window to watch through."""
 import os
 
 from ament_index_python.packages import get_package_share_directory
@@ -19,6 +19,14 @@ def generate_launch_description():
         Node(package='frame_bridge', executable='frame_bridge', output='screen',
              parameters=[{'image_topics': [image for image, _ in STREAMS.values()],
                           'info_topics': [info for _, info in STREAMS.values()]}]),
+        Node(package='reachy_vision', executable='viewer', output='screen'),
+        # Foxglove connects here. It may look at these topics and publish nothing. The raw images
+        # stay off the list: one click on them would pull 80 MB a second into a browser.
+        Node(package='foxglove_bridge', executable='foxglove_bridge', output='screen',
+             parameters=[{'port': 8765,
+                          'topic_whitelist': ['/view/.*', '/reachy/joint_states', '/reachy/joint_commands'],
+                          'capabilities': ['connectionGraph'],
+                          'sysinfo': False}]),
     ]
     if os.path.exists(URDF):
         # URDF + joint angles -> where every camera is, on /tf.

@@ -21,6 +21,7 @@ setup(
     license='MIT',
     entry_points={
         'console_scripts': [
+            'viewer = reachy_vision.viewer:main',
             'live = reachy_vision.live:main',
             'replay = reachy_vision.replay:main',
             'check_bag = reachy_vision.check_bag:main',

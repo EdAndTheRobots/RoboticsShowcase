@@ -2,7 +2,8 @@
 
     ros2 run reachy_vision live --ros-args -p consumer:=reachy_vision.consumers:Report
 
-If the consumer can draw, what it drew is on /view/debug.
+If the consumer can draw, what it drew is on /view/debug. If it finds things, each one
+is a geometry_msgs/PointStamped on /vision/<name>, in the torso camera's frame.
 """
 import queue
 import threading
@@ -13,6 +14,7 @@ from rclpy.executors import ExternalShutdownException
 from rclpy.node import Node
 from rclpy.qos import QoSProfile
 from rclpy.time import Time
+from geometry_msgs.msg import Point, PointStamped
 from sensor_msgs.msg import CameraInfo, CompressedImage, Image, JointState
 from std_msgs.msg import Header
 
@@ -30,6 +32,7 @@ class Live(Node):
         self.assembler = Assembler()
         self.skipped = self.seen = self.reported = 0
         self.debug = self.create_publisher(CompressedImage, '/view/debug', 1) if hasattr(self.consumer, 'draw') else None
+        self.found = {}         # target name -> its publisher, made the first time it's seen
         self.throttle = Throttle(self.declare_parameter('debug_fps', 10.0).value)
         # The consumer gets its own thread and a tiny queue: a slow model sees fewer frames,
         # always fresh ones, and never holds up the robot.
@@ -70,12 +73,23 @@ class Live(Node):
             try:
                 self.consumer(obs)
                 self.seen += 1
+                if hasattr(self.consumer, 'targets'):
+                    self.publish_targets(obs)
                 if self.debug and self.debug.get_subscription_count() and self.throttle(obs.stamp_ns):
                     header = Header(stamp=Time(nanoseconds=obs.stamp_ns).to_msg(),
                                     frame_id=obs.calibration['color'].frame_id)
                     self.debug.publish(to_view(self.consumer.draw(obs), header))
             except Exception as e:      # one bad frame mustn't end the run
                 self.get_logger().error(f'consumer failed on frame {obs.stamp_ns}: {e!r}')
+
+
+    def publish_targets(self, obs):
+        header = Header(stamp=Time(nanoseconds=obs.stamp_ns).to_msg(), frame_id=obs.calibration['color'].frame_id)
+        for name, (x, y, z) in self.consumer.targets().items():
+            if name not in self.found:
+                self.found[name] = self.create_publisher(PointStamped, f'/vision/{name}', 10)
+                self.get_logger().info(f'Found {name}: publishing it on /vision/{name}')
+            self.found[name].publish(PointStamped(header=header, point=Point(x=float(x), y=float(y), z=float(z))))
 
 
 def main():

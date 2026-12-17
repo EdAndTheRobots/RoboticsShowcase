@@ -24,7 +24,7 @@ def generate_launch_description():
         # stay off the list: one click on them would pull 80 MB a second into a browser.
         Node(package='foxglove_bridge', executable='foxglove_bridge', output='screen',
              parameters=[{'port': 8765,
-                          'topic_whitelist': ['/view/.*', '/reachy/joint_states', '/reachy/joint_commands'],
+                          'topic_whitelist': ['/view/.*', '/vision/.*', '/reach/.*', '/reachy/joint_states', '/reachy/joint_commands'],
                           'capabilities': ['connectionGraph'],
                           'sysinfo': False}]),
     ]

@@ -52,14 +52,16 @@ namespace RoboticsShowcase.Tests
                     firstMovingCommandAt = Time.realtimeSinceStartup;
             });
 
-            yield return WaitUntil(() => commandsReceived > 0, 15f,
-                "No /reachy/joint_commands from ROS 2. Is the container up? docker compose -f ros2/compose.yaml up -d");
-            yield return new WaitForSeconds(1f);
+            // arm_lift only speaks while a key is held, so silence now is expected.
+            yield return WaitUntil(() => ROSConnection.GetOrCreateInstance().HasConnectionThread, 15f, "no ROS connection");
+            yield return new WaitForSeconds(2f);
             Capture("t3_01_arms_down");
             float start = right.Position;
 
             Hold(Key.UpArrow);
             float pressedAt = Time.realtimeSinceStartup;
+            yield return WaitUntil(() => commandsReceived > 0, 15f,
+                "No /reachy/joint_commands from ROS 2. Is the container up? docker compose -f ros2/compose.yaml up -d");
             yield return new WaitForSeconds(1.0f);
             Debug.Log($"[RoboticsShowcase] key to first ROS 2 command: {(firstMovingCommandAt - pressedAt) * 1000f:F0} ms, {commandsReceived} commands so far");
             Capture("t3_02_raising");

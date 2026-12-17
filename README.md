@@ -22,6 +22,9 @@ driven by ROS 2, documented as a series of step-by-step tutorials.
    published raw over ROS 2, with a Python entry point for ML and repeatable recordings.
 5. **A window into the robot's mind**: watch the cameras live in Foxglove, replay
    recordings, and see what the Python code makes of each picture.
+6. **Reaching out**: turn the camera's red pixels into a 3D position in the robot's own
+   frame, solve the arm's inverse kinematics in plain numpy, and put Reachy 2's open hand
+   around the red cube.
 
 ## Rebuild the arena from the command line
 
@@ -95,6 +98,32 @@ made only while somebody is watching. `/view/debug` is whatever your own code dr
 ```bash
 docker exec -it ros2 /entrypoint.sh ros2 run reachy_vision live --ros-args -p consumer:=reachy_vision.consumers:RedCube
 ros2/play.sh my_run       # the same, from a recording instead of Unity
+```
+
+## Reach for the red cube
+
+The red cube sits on a side table within the right hand's reach. Rebuild the container once
+(`docker compose -f ros2/compose.yaml up -d --build`), press Play, then:
+
+```bash
+docker exec -it ros2 /entrypoint.sh ros2 launch reachy_arm reach.launch.py
+```
+
+The torso camera finds the cube (`/vision/red_cube`), TF turns that into the robot's frame,
+and the `reach` node solves the arm's inverse kinematics and moves the hand in, gripper open.
+`/reach/status` says what it is doing. To back the arm out again:
+
+```bash
+docker exec ros2 /entrypoint.sh ros2 topic pub --once /reach/home std_msgs/msg/Empty "{}"
+```
+
+Once it is home, drag the cube somewhere else in the Scene view and the arm reaches for it again
+(or says why it cannot). The headless
+version marks itself against Unity's ground truth:
+
+```bash
+$UNITY -batchmode -projectPath RoboticsSim -runTests -testPlatform PlayMode \
+  -testFilter ReachTest -captureDir "$PWD/docs/tutorials/06-reaching/images"
 ```
 
 ## Evaluate in lockstep

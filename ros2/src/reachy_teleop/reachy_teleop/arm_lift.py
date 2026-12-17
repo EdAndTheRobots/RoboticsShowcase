@@ -6,6 +6,9 @@ Publishes   /reachy/joint_commands  sensor_msgs/JointState position targets, rad
 
 Unity publishes /joy from the arrow keys; a real gamepad (ros2 run joy joy_node)
 or `ros2 topic pub` works just as well, because this node only sees ROS messages.
+
+It only speaks while a key is held. The rest of the time other nodes (the reach node of
+Tutorial 6, say) can drive the arms without this one dragging them back.
 """
 import rclpy
 from rclpy.node import Node
@@ -41,14 +44,18 @@ class ArmLift(Node):
         self.last_joy = self.get_clock().now()
 
     def on_state(self, msg: JointState):
-        # Pick up from wherever the robot actually is whenever it (re)appears,
-        # e.g. after Unity leaves and re-enters Play mode, so the arms never jump.
+        # Pick up from wherever the robot actually is whenever it (re)appears, e.g. after
+        # Unity leaves and re-enters Play mode, or after another node moved the arms, so the
+        # arms never jump when a key is pressed.
         now = self.get_clock().now()
         fresh = self.last_state is None or (now - self.last_state).nanoseconds > 3e9
         self.last_state = now
-        if fresh and self.joints[0] in msg.name:
+        if self.joints[0] not in msg.name:
+            return
+        if fresh:
+            self.get_logger().info(f'Robot connected, arms at {msg.position[msg.name.index(self.joints[0])]:.2f} rad')
+        if fresh or self.axis == 0.0:
             self.angle = msg.position[msg.name.index(self.joints[0])]
-            self.get_logger().info(f'Robot connected, arms at {self.angle:.2f} rad')
 
     def tick(self):
         if self.angle is None:
@@ -56,6 +63,8 @@ class ArmLift(Node):
         if self.last_joy is None or \
                 (self.get_clock().now() - self.last_joy).nanoseconds > self.timeout * 1e9:
             self.axis = 0.0
+        if self.axis == 0.0:
+            return
         # Negative shoulder pitch swings Reachy's arms forward, so "up" means negative.
         step = -self.axis * self.speed * self.dt
         lo, hi = sorted((self.lowest, self.highest))

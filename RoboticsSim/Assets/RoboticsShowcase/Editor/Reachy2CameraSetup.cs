@@ -140,6 +140,15 @@ namespace RoboticsShowcase.Editor
 
         // ------------------------------------------------------------------ something to look at
 
+        [MenuItem("Robotics Showcase/Rebuild Vision Targets")]
+        public static void RebuildTargets()
+        {
+            var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            BuildTargets();
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
         static void BuildTargets()
         {
             var old = GameObject.Find("Vision Targets");
@@ -149,14 +158,22 @@ namespace RoboticsShowcase.Editor
             // Unity's +z is the way Reachy faces. The table is low so that the torso camera,
             // which looks steeply down, sees the cubes too, and so the arms can't reach it.
             Box(root, "Table", new Vector3(0, 0.225f, 1.05f), new Vector3(1.2f, 0.45f, 0.6f), new Color(0.45f, 0.32f, 0.2f));
-            Box(root, "Red cube", new Vector3(-0.3f, 0.5f, 0.85f), Vector3.one * 0.1f, new Color(0.75f, 0.07f, 0.05f));
             Box(root, "Green cube", new Vector3(0f, 0.525f, 0.95f), Vector3.one * 0.15f, new Color(0.06f, 0.5f, 0.12f));
             Box(root, "Blue cube", new Vector3(0.32f, 0.55f, 1.0f), Vector3.one * 0.2f, new Color(0.05f, 0.15f, 0.7f));
             Box(root, "Far post", new Vector3(-1.6f, 0.75f, 3f), new Vector3(0.2f, 1.5f, 0.2f), new Color(0.85f, 0.6f, 0.05f));
             Box(root, "Near post", new Vector3(1.5f, 0.75f, 2f), new Vector3(0.2f, 1.5f, 0.2f), new Color(0.6f, 0.1f, 0.55f));
+
+            // Tutorial 6: the red cube moves within the right hand's reach, onto a side table.
+            // Its near edge is 45 cm out: a forearm swinging up from hanging sweeps a circle about
+            // 43 cm across from the elbow, and must clear it. The cube is hand-sized (5 cm) and
+            // loose, so a clumsy hand would knock it over, and Tutorial 7 can pick it up.
+            Box(root, "Side table", new Vector3(0.2f, 0.3375f, 0.6f), new Vector3(0.3f, 0.675f, 0.3f), new Color(0.45f, 0.32f, 0.2f));
+            var cube = Box(root, "Red cube", new Vector3(0.2f, 0.7f, 0.48f), Vector3.one * 0.05f, new Color(0.75f, 0.07f, 0.05f));
+            var body = cube.AddComponent<Rigidbody>();
+            body.mass = 0.1f;   // a 5 cm cube of wood
         }
 
-        static void Box(Transform parent, string name, Vector3 centre, Vector3 size, Color color)
+        static GameObject Box(Transform parent, string name, Vector3 centre, Vector3 size, Color color)
         {
             string path = $"{Root}/Materials/Target_{name.Replace(' ', '_')}.mat";
             var mat = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -175,6 +192,7 @@ namespace RoboticsShowcase.Editor
             box.transform.position = centre;
             box.transform.localScale = size;
             box.GetComponent<MeshRenderer>().sharedMaterial = mat;
+            return box;
         }
     }
 }

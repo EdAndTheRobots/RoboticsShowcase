@@ -117,9 +117,13 @@ def test_red_cube_is_found_and_drawn_without_touching_the_observation():
     color = np.full((720, 1280, 3), 100, np.uint8)
     color[300:400, 500:600] = (200, 20, 20)
     obs = Observation(0, None, None, color, np.full((720, 1280), 850, np.uint16), {'color': TORSO})
-    cube = RedCube()
+    cube = RedCube(size=0.06)
+    assert cube.targets() == {}
     cube(obs)
-    box, position = cube.found
-    assert np.allclose(box, (500, 300, 600, 400), atol=2) and abs(position[2] - 0.85) < 1e-6
+    box, centre = cube.found
+    assert np.allclose(box, (500, 300, 600, 400), atol=2)
+    # The skin is 0.85 m deep; the centre sits half a cube (3 cm) further along the line of sight.
+    skin = centre / np.linalg.norm(centre) * (np.linalg.norm(centre) - 0.03)
+    assert abs(skin[2] - 0.85) < 1e-6 and np.allclose(cube.targets()['red_cube'], centre)
     before = color.copy()
     assert (cube.draw(obs) != color).any() and (color == before).all()

@@ -1,4 +1,4 @@
-# ROS 2 Jazzy with Unity's TCP endpoint, arm teleop, the camera pipeline and Foxglove.
+# ROS 2 Jazzy with Unity's TCP endpoint, arm teleop, the camera pipeline, Foxglove and reaching.
 #   docker compose -f ros2/compose.yaml up --build
 FROM ros:jazzy-ros-base
 
@@ -15,6 +15,7 @@ COPY src/reachy_teleop /ros2_ws/src/reachy_teleop
 EXPOSE 10000 10001 8765
 COPY src/frame_bridge /ros2_ws/src/frame_bridge
 COPY src/reachy_vision /ros2_ws/src/reachy_vision
+COPY src/reachy_arm /ros2_ws/src/reachy_arm
 WORKDIR /ros2_ws
 RUN . /opt/ros/jazzy/setup.sh && colcon build --symlink-install
 

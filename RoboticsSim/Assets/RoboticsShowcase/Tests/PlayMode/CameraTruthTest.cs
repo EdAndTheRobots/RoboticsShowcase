@@ -85,6 +85,14 @@ namespace RoboticsShowcase.Tests
                 int u = Mathf.RoundToInt(p.x), v = Mathf.RoundToInt(p.y);
                 Debug.Log($"[RoboticsShowcase] {cam.cameraName}: {name} expected at ({u}, {v})");
                 if (u < 5 || v < 5 || u > cam.intrinsics.width - 5 || v > cam.intrinsics.height - 5) continue;
+                // Something else in the way (since Tutorial 6, the side table hides the blue cube
+                // from the torso camera)? Then that camera can't be marked on that cube.
+                var from = cam.transform.position;
+                if (Physics.Raycast(from, world - from, out var hit, (world - from).magnitude) && hit.transform.name != name)
+                {
+                    Debug.Log($"[RoboticsShowcase] {cam.cameraName}: {name} hidden behind {hit.transform.name}");
+                    continue;
+                }
                 var b = frames[Key(cam, SensorCamera.Stream.Color)];
                 int i = (v * cam.intrinsics.width + u) * 3;
                 var rgb = new[] { b[i], b[i + 1], b[i + 2] };

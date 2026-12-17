@@ -4,6 +4,9 @@
     finish(self)          optional: called at the end, returns a summary string
     draw(self, obs)       optional: an RGB picture of what it made of that Observation.
                           Live only, and only while someone is watching /view/debug
+    targets(self)         optional: {name: (x, y, z)} found in the latest Observation, in metres
+                          in the torso camera's optical frame. Live publishes each one as a
+                          geometry_msgs/PointStamped on /vision/<name>, for robot code to act on
 
 Name yours on the command line and it gets fed, live or from a recording:
 
@@ -51,11 +54,16 @@ class RedCube:
 
     Colour finds it, depth measures it, calibration turns both into metres. Wrong answers
     here mean a wrong camera, so it doubles as an end-to-end check.
+
+    Depth only sees the near faces, so the middle of the red pixels lies on the cube's skin,
+    not at its centre. Knowing how big the cube is, we push that point half a cube further
+    along the line of sight: the centre is what a hand has to reach for.
     """
 
-    def __init__(self):
-        self.positions = []
-        self.found = None       # in the latest frame: (box in pixels, position in metres)
+    def __init__(self, size=0.05):
+        self.size = size        # edge length in metres
+        self.positions = []     # estimated centres, one per frame it was seen in
+        self.found = None       # in the latest frame: (box in pixels, centre in metres)
 
     def __call__(self, obs):
         self.found = None
@@ -65,10 +73,15 @@ class RedCube:
             return
         vs, us = np.nonzero(red)
         points = [obs.point_at(u, v) for u, v in zip(us[::20], vs[::20])]
-        self.positions.append(np.median(points, axis=0))
+        skin = np.median(points, axis=0)
+        centre = skin + skin / np.linalg.norm(skin) * self.size / 2
+        self.positions.append(centre)
         # Percentiles, so that one stray red pixel can't stretch the box across the picture.
         (left, right), (top, bottom) = (np.percentile(a, (1, 99)) for a in (us, vs))
-        self.found = (left, top, right, bottom), self.positions[-1]
+        self.found = (left, top, right, bottom), centre
+
+    def targets(self):
+        return {} if self.found is None else {'red_cube': self.found[1]}
 
     def draw(self, obs):
         picture = Image.fromarray(obs.color)        # a copy: the Observation stays untouched
@@ -78,8 +91,10 @@ class RedCube:
         else:
             (left, top, right, bottom), (x, y, z) = self.found
             pen.rectangle((left - 8, top - 8, right + 8, bottom + 8), outline=(0, 255, 120), width=5)
-            pen.text((left - 8, top - 54), f'red cube  x={x:+.2f} y={y:+.2f} z={z:.2f} m', fill=(0, 255, 120),
-                     font=font, stroke_width=3, stroke_fill='black')
+            label = f'red cube  x={x:+.2f} y={y:+.2f} z={z:.2f} m'
+            # Keep the label in the picture, even for a cube near its edge.
+            at = (min(left - 8, picture.width - pen.textlength(label, font=font) - 8), max(top - 54, 8))
+            pen.text(at, label, fill=(0, 255, 120), font=font, stroke_width=3, stroke_fill='black')
         return np.asarray(picture)
 
     def finish(self):
@@ -88,5 +103,5 @@ class RedCube:
         p = np.array(self.positions)
         x, y, z = np.median(p, axis=0)
         jitter = p.std(axis=0).max() * 1000
-        return (f'red cube seen in {len(p)} frames at x={x:+.3f} y={y:+.3f} z={z:.3f} m '
+        return (f'red cube seen in {len(p)} frames, centre at x={x:+.3f} y={y:+.3f} z={z:.3f} m '
                 f'in the torso camera frame, jitter {jitter:.1f} mm')

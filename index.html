@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Open in VS Code · Robotics Showcase</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 15vh auto; padding: 0 1.25rem; }
+  h1 { font-size: 1.25rem; overflow-wrap: anywhere; }
+  code, input { font-family: ui-monospace, Menlo, monospace; font-size: .9em; }
+  input { width: 100%; box-sizing: border-box; padding: .5rem; margin: .5rem 0; }
+  button { font: inherit; padding: .35rem 1rem; }
+  #open { margin-right: 1.25rem; }
+  .quiet { opacity: .7; font-size: .9rem; }
+</style>
+<body>
+<h1 id="title">Robotics Showcase: open a file in VS Code</h1>
+<div id="file" hidden>
+  <p><a id="open">Open in VS Code</a> <a id="github">See it on GitHub</a></p>
+  <p class="quiet">Line numbers match <code id="tag"></code>. If you have other code checked out, the line may be a little off.</p>
+</div>
+<form id="setup" hidden>
+  <label>Where is your copy of the repo? Paste the full path of the RoboticsShowcase folder.
+    <input id="root" required placeholder="/Users/you/Code/RoboticsShowcase" autocomplete="off" spellcheck="false"></label>
+  <button>Save</button>
+  <p class="quiet">It is remembered in this browser only and never sent anywhere.</p>
+</form>
+<p class="quiet"><a id="change" href="#" hidden>Change the folder</a></p>
+<script>
+// Links look like  #tutorial-6/ros2/src/some/file.py:83 . Everything after # stays in the browser.
+// Notion only makes web links clickable, so this page turns one into a vscode:// link.
+const $ = id => document.getElementById(id);
+const KEY = 'robotics-showcase-folder';
+
+function target() {
+  let text;
+  try { text = decodeURIComponent(location.hash.slice(1)); } catch { return null; }
+  const m = text.match(/^(tutorial-\d+|main)\/([\w .\-\/]+?)(?::(\d+))?$/);
+  return m && !m[2].split('/').includes('..') ? { tag: m[1], path: m[2], line: m[3] || '1' } : null;
+}
+function folder() { try { return localStorage.getItem(KEY); } catch { return null; } }
+
+function show(launch) {
+  const t = target(), root = folder();
+  $('file').hidden = !t;
+  $('setup').hidden = !!root;
+  $('change').hidden = !root;
+  if (!t) return;
+  $('title').textContent = `${t.path.split('/').pop()}, line ${t.line}`;
+  $('tag').textContent = t.tag;
+  $('github').href = `https://github.com/EdAndTheRobots/RoboticsShowcase/blob/${t.tag}/${encodeURI(t.path)}#L${t.line}`;
+  $('open').hidden = !root;
+  if (!root) return;
+  $('open').href = `vscode://file/${encodeURI(`${root.replace(/\\/g, '/').replace(/^\/+|\/+$/g, '')}/${t.path}`)}:${t.line}`;
+  if (launch) location.href = $('open').href;
+}
+$('setup').addEventListener('submit', e => {
+  e.preventDefault();
+  try { localStorage.setItem(KEY, $('root').value.trim()); } catch {}
+  show(true);
+});
+$('change').addEventListener('click', e => {
+  e.preventDefault();
+  $('root').value = folder();
+  $('setup').hidden = false;
+});
+addEventListener('hashchange', () => show(true));
+show(false);
+addEventListener('load', () => setTimeout(() => show(true), 50));
+</script>
+</body>
+</html>
